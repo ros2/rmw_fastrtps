@@ -180,24 +180,6 @@ rmw_fastrtps_shared_cpp::create_participant_with_buffer_discovery(
   factory->load_profiles();
   auto domainParticipantQos = factory->get_default_participant_qos();
 
-  // Set FASTDDS_BUILTIN_TRANSPORTS if not already set.
-  error_str = rcutils_get_env("FASTDDS_BUILTIN_TRANSPORTS", &env_value);
-  if (error_str != NULL) {
-    RCUTILS_LOG_DEBUG_NAMED("rmw_fastrtps_shared_cpp", "Error getting env var: %s\n", error_str);
-    return nullptr;
-  }
-  if ((nullptr == env_value) || (0 == strcmp(env_value, ""))) {
-    // Set FASTDDS_BUILTIN_TRANSPORTS to "DEFAULT?sockets_size=2MB". This will:
-    // * Use the default transport (UDP) with a socket buffer size of 2MB.
-    // * Use the default shared memory transport with a segment size of 4MB.
-    // If the XML profile uses custom transports, it would have use_builtin_transports set to false,
-    // and this environment variable would be ignored.
-    if(!rcutils_set_env("FASTDDS_BUILTIN_TRANSPORTS", "DEFAULT?sockets_size=2MB")) {
-      RCUTILS_LOG_DEBUG_NAMED("rmw_fastrtps_shared_cpp", "Error setting env var: %s\n",
-        "FASTDDS_BUILTIN_TRANSPORTS");
-    }
-  }
-
   // Configure discovery
   switch (discovery_options->automatic_discovery_range) {
     case RMW_AUTOMATIC_DISCOVERY_RANGE_NOT_SET:
@@ -226,7 +208,10 @@ rmw_fastrtps_shared_cpp::create_participant_with_buffer_discovery(
         .builtin.metatrafficUnicastLocatorList.push_back(default_unicast_locator);
         // Change the built-in transports unless already set by the user
         if (domainParticipantQos.transport().use_builtin_transports) {
-          // These sizes emulate what we have above for FASTDDS_BUILTIN_TRANSPORTS
+          // These sizes emulate what we have below for FASTDDS_BUILTIN_TRANSPORTS:
+          // * Use the default transport (UDP) with a socket buffer size of 2MB
+          //   (the OS typically doubles this for the actual socket buffer size).
+          // * Use the default shared memory transport with a segment size of 4MB.
           constexpr uint32_t udp_buffer_size = 2 * 1024 * 1024;
           constexpr uint32_t shm_segment_size = 2 * udp_buffer_size;
           // Disable built-in transports, since we are configuring our own.
@@ -433,6 +418,25 @@ rmw_fastrtps_shared_cpp::create_participant_with_buffer_discovery(
     return nullptr;
 #endif
   }
+  // Set FASTDDS_BUILTIN_TRANSPORTS if not already set.
+  error_str = rcutils_get_env("FASTDDS_BUILTIN_TRANSPORTS", &env_value);
+  if (error_str != NULL) {
+    RCUTILS_LOG_DEBUG_NAMED("rmw_fastrtps_shared_cpp", "Error getting env var: %s\n", error_str);
+    return nullptr;
+  }
+  if ((nullptr == env_value) || (0 == strcmp(env_value, ""))) {
+    // Set FASTDDS_BUILTIN_TRANSPORTS to "DEFAULT?sockets_size=2MB". This will:
+    // * Use the default transport (UDP) with a socket buffer size of 2MB.
+    //   (the OS typically doubles this for the actual socket buffer size).
+    // * Use the default shared memory transport with a segment size of 4MB.
+    // If the XML profile uses custom transports, it would have use_builtin_transports set to false,
+    // and this environment variable would be ignored.
+    if(!rcutils_set_env("FASTDDS_BUILTIN_TRANSPORTS", "DEFAULT?sockets_size=2MB")) {
+      RCUTILS_LOG_DEBUG_NAMED("rmw_fastrtps_shared_cpp", "Error setting env var: %s\n",
+        "FASTDDS_BUILTIN_TRANSPORTS");
+    }
+  }
+
   return __create_participant(
     identifier,
     domainParticipantQos,
