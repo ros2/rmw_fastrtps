@@ -37,15 +37,6 @@ static const std::unordered_set<rmw_event_type_t> g_rmw_event_type_set{
   RMW_EVENT_PUBLICATION_MATCHED
 };
 
-static bool is_publisher_event(rmw_event_type_t event_type)
-{
-  return RMW_EVENT_LIVELINESS_LOST == event_type ||
-         RMW_EVENT_OFFERED_DEADLINE_MISSED == event_type ||
-         RMW_EVENT_OFFERED_QOS_INCOMPATIBLE == event_type ||
-         RMW_EVENT_PUBLISHER_INCOMPATIBLE_TYPE == event_type ||
-         RMW_EVENT_PUBLICATION_MATCHED == event_type;
-}
-
 namespace rmw_fastrtps_shared_cpp
 {
 namespace internal
@@ -157,11 +148,13 @@ __rmw_init_event(
   // wake event waits for unrelated statuses.
   CustomEventInfo * event = static_cast<CustomEventInfo *>(rmw_event->data);
   EventListenerInterface * listener = event->get_listener();
-  // Each event type belongs to one side, which tells the concrete listener type.
-  if (is_publisher_event(event_type)) {
-    static_cast<RMWPublisherEvent *>(listener)->enable_event(event_type);
+  if (auto pub_event = dynamic_cast<RMWPublisherEvent *>(listener)) {
+    pub_event->enable_event(event_type);
+  } else if (auto sub_event = dynamic_cast<RMWSubscriptionEvent *>(listener)) {
+    sub_event->enable_event(event_type);
   } else {
-    static_cast<RMWSubscriptionEvent *>(listener)->enable_event(event_type);
+    RMW_SET_ERROR_MSG("unknown event listener type");
+    return RMW_RET_ERROR;
   }
 
   return RMW_RET_OK;
