@@ -2,6 +2,16 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Make rmw_send_response take a const response (`#968 <https://github.com/ros2/rmw_fastrtps/issues/968>`_)
+* Fix serialized takes dropping the sample after an ignored one (`#975 <https://github.com/ros2/rmw_fastrtps/issues/975>`_)
+* Pass the publisher's endpoint info to buffer backends on the accelerated channel (`#962 <https://github.com/ros2/rmw_fastrtps/issues/962>`_)
+* Fail serialized takes of messages received through a buffer backend (`#966 <https://github.com/ros2/rmw_fastrtps/issues/966>`_)
+* Wait for the client's response reader before dropping a service response (`#956 <https://github.com/ros2/rmw_fastrtps/issues/956>`_)
+* Wait on the buffer channel DataWriters in wait_for_all_acked (`#953 <https://github.com/ros2/rmw_fastrtps/issues/953>`_)
+* Contributors: Maurice Alexander Purnawan, Michael Carroll, Tomoya Fujita, tobdub
+
 9.6.1 (2026-11-03)
 ------------------
 * Report the written length in rmw_serialize (`#964 <https://github.com/ros2/rmw_fastrtps/issues/964>`_)
