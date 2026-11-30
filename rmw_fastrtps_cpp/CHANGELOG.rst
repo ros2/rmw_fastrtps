@@ -2,8 +2,8 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+9.6.2 (2026-11-30)
+------------------
 * Make rmw_send_response take a const response (`#968 <https://github.com/ros2/rmw_fastrtps/issues/968>`_)
 * Fix serialized takes dropping the sample after an ignored one (`#975 <https://github.com/ros2/rmw_fastrtps/issues/975>`_)
 * Pass the publisher's endpoint info to buffer backends on the accelerated channel (`#962 <https://github.com/ros2/rmw_fastrtps/issues/962>`_)
