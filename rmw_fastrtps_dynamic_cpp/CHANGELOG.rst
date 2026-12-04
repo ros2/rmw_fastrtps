@@ -2,6 +2,9 @@
 Changelog for package rmw_fastrtps_dynamic_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+8.4.6 (2026-12-04)
+------------------
+
 8.4.5 (2026-11-03)
 ------------------
 * Check remaining buffer size before allocating C wstring sequences (`#910 <https://github.com/ros2/rmw_fastrtps/issues/910>`_) (`#913 <https://github.com/ros2/rmw_fastrtps/issues/913>`_)
