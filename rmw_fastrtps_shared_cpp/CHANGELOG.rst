@@ -2,6 +2,12 @@
 Changelog for package rmw_fastrtps_shared_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+9.4.12 (2026-12-04)
+-------------------
+* Fix serialized takes dropping the sample after an ignored one (backport `#975 <https://github.com/ros2/rmw_fastrtps//issues/975>`_) (`#980 <https://github.com/ros2/rmw_fastrtps//issues/980>`_)
+* Fix deadlock in take_event and set_on_new_event_callback (`#890 <https://github.com/ros2/rmw_fastrtps//issues/890>`_) (`#976 <https://github.com/ros2/rmw_fastrtps//issues/976>`_)
+* Contributors: mergify[bot]
+
 9.4.11 (2026-11-03)
 -------------------
 
