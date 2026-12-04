@@ -2,6 +2,14 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+9.6.3 (2026-12-04)
+------------------
+* Use-count the accelerated buffer topics shared within a participant (`#938 <https://github.com/ros2/rmw_fastrtps//issues/938>`_)
+* Revert "Increase default size of shared-memory segments and socket buffers (`#979 <https://github.com/ros2/rmw_fastrtps//issues/979>`_)" (`#987 <https://github.com/ros2/rmw_fastrtps//issues/987>`_)
+* Increase default size of shared-memory segments and socket buffers (`#979 <https://github.com/ros2/rmw_fastrtps//issues/979>`_)
+* Remove deprecated FASTRTPS_DEFAULT_PROFILES_FILE fallback (`#986 <https://github.com/ros2/rmw_fastrtps//issues/986>`_)
+* Contributors: Christophe Bedard, Maurice Alexander Purnawan, Miguel Company
+
 9.6.2 (2026-11-30)
 ------------------
 * Make rmw_send_response take a const response (`#968 <https://github.com/ros2/rmw_fastrtps/issues/968>`_)
