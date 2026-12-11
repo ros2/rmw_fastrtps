@@ -145,11 +145,8 @@ __rmw_subscription_set_content_filter(
   eprosima::fastdds::dds::DomainParticipant * dds_participant =
     info->dds_participant_;
   eprosima::fastdds::dds::TopicDescription * des_topic = nullptr;
-<<<<<<< HEAD:rmw_fastrtps_shared_cpp/src/rmw_subscription.cpp
-  const char * eprosima_fastrtps_identifier = subscription->implementation_identifier;
-=======
   eprosima::fastdds::dds::ContentFilteredTopic * new_filtered_topic = nullptr;
-  const char * identifier = subscription->implementation_identifier;
+  const char * eprosima_fastrtps_identifier = subscription->implementation_identifier;
 
   // An invalid filter expression must fail before destroying the existing DataReader
   // so the subscription remains usable.
@@ -174,15 +171,6 @@ __rmw_subscription_set_content_filter(
         dds_participant->delete_contentfilteredtopic(new_filtered_topic);
       }
     });
-
-  // The listener callbacks enabled for initialized events and the new message callback are
-  // carried over to the new DataReader. They are enabled when it is created, because it may
-  // match endpoints and raise statuses before create_datareader() returns.
-  const eprosima::fastdds::dds::StatusMask listener_mask =
-    (nullptr != info->data_reader_) ?
-    info->data_reader_->get_status_mask() :
-    eprosima::fastdds::dds::StatusMask::subscription_matched();
->>>>>>> 3f694f6 (Create ContentFilteredTopic before destroying DataReader on filter update (#991)):rmw_fastrtps_cpp/src/rmw_fastrtps_shared_cpp/rmw_subscription.cpp
 
   rmw_ret_t ret = rmw_fastrtps_shared_cpp::__rmw_destroy_subscription(
     eprosima_fastrtps_identifier,
@@ -247,11 +235,8 @@ __rmw_subscription_set_content_filter(
       return RMW_RET_ERROR;
     }
   }
-<<<<<<< HEAD:rmw_fastrtps_shared_cpp/src/rmw_subscription.cpp
-=======
 
   info->filtered_topic_ = new_filtered_topic;
->>>>>>> 3f694f6 (Create ContentFilteredTopic before destroying DataReader on filter update (#991)):rmw_fastrtps_cpp/src/rmw_fastrtps_shared_cpp/rmw_subscription.cpp
   cleanup_datareader.cancel();
   cleanup_filtered_topic.cancel();
   return RMW_RET_OK;
