@@ -18,11 +18,15 @@
 
 #include <string>
 
+#include "rmw_fastrtps_cpp/visibility_control.h"
+
 /// Return the demangle ROS topic or the original if not a ROS topic.
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_if_ros_topic(const std::string & topic_name);
 
 /// Return the demangled ROS type or the original if not a ROS type.
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_if_ros_type(const std::string & dds_type_string);
 

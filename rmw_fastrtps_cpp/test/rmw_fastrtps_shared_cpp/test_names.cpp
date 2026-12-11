@@ -16,6 +16,7 @@
 
 #include "rmw/qos_profiles.h"
 
+#include "rmw_fastrtps_shared_cpp/demangle.hpp"
 #include "rmw_fastrtps_shared_cpp/names.hpp"
 #include "rmw_fastrtps_shared_cpp/namespace_prefix.hpp"
 
@@ -26,7 +27,7 @@ TEST(NamespaceTest, get_prefix) {
     EXPECT_EQ("", _get_ros_prefix_if_exists(prefix));
     EXPECT_EQ("", _get_ros_prefix_if_exists(prefix + "_should_not_match"));
     EXPECT_EQ("", _get_ros_prefix_if_exists("th/is_should_not_match/" + prefix));
-    EXPECT_EQ(prefix, _get_ros_prefix_if_exists(prefix + "/"));
+    EXPECT_EQ("", _get_ros_prefix_if_exists(prefix + "/"));
     EXPECT_EQ(prefix, _get_ros_prefix_if_exists(prefix + "/should_match"));
   }
 }
@@ -36,7 +37,7 @@ TEST(NamespaceTest, strip_prefix) {
   EXPECT_EQ("/no_ros_prefix/test", _strip_ros_prefix_if_exists("/no_ros_prefix/test"));
   for (const auto & prefix : _get_all_ros_prefixes()) {
     EXPECT_EQ(prefix, _strip_ros_prefix_if_exists(prefix));
-    EXPECT_EQ("/", _strip_ros_prefix_if_exists(prefix + "/"));
+    EXPECT_EQ(prefix + "/", _strip_ros_prefix_if_exists(prefix + "/"));
     EXPECT_EQ(
       prefix + "should_not_be_stripped",
       _strip_ros_prefix_if_exists(prefix + "should_not_be_stripped"));
@@ -51,9 +52,10 @@ TEST(NamespaceTest, resolve_prefix) {
   EXPECT_EQ("", _resolve_prefix("", ""));
   EXPECT_EQ("", _resolve_prefix("", "some_ros_prefix"));
   EXPECT_EQ("", _resolve_prefix("/test", "some_ros_prefix"));
+  EXPECT_EQ("", _resolve_prefix("/", ""));
   EXPECT_EQ("/test", _resolve_prefix("/test", ""));
   EXPECT_EQ("", _resolve_prefix("some_ros_prefix", "some_ros_prefix"));
-  EXPECT_EQ("/", _resolve_prefix("some_ros_prefix/", "some_ros_prefix"));
+  EXPECT_EQ("", _resolve_prefix("some_ros_prefix/", "some_ros_prefix"));
   EXPECT_EQ(
     "/test_some_ros_prefix",
     _resolve_prefix("some_ros_prefix/test_some_ros_prefix", "some_ros_prefix"));
@@ -89,4 +91,21 @@ TEST(NamespaceTest, name_mangling) {
   EXPECT_STREQ(
     "/test__suffix", _create_topic_name(
       &qos_profile, "some_ros_prefix", "/test", "__suffix").c_str());
+}
+
+TEST(DemangleTest, demangle_if_ros_topic) {
+  EXPECT_EQ("", _demangle_if_ros_topic(""));
+  EXPECT_EQ("rt/", _demangle_if_ros_topic("rt/"));
+  EXPECT_EQ("rq/", _demangle_if_ros_topic("rq/"));
+  EXPECT_EQ("rr/", _demangle_if_ros_topic("rr/"));
+  EXPECT_EQ("/chatter", _demangle_if_ros_topic("rt/chatter"));
+}
+
+TEST(DemangleTest, demangle_if_ros_type) {
+  EXPECT_EQ("", _demangle_if_ros_type(""));
+  EXPECT_EQ("_", _demangle_if_ros_type("_"));
+  EXPECT_EQ("not_a_ros_type", _demangle_if_ros_type("not_a_ros_type"));
+  EXPECT_EQ("dds_::", _demangle_if_ros_type("dds_::"));
+  EXPECT_EQ("", _demangle_if_ros_type("dds_::_"));
+  EXPECT_EQ("std_msgs/msg/String", _demangle_if_ros_type("std_msgs::msg::dds_::String_"));
 }
