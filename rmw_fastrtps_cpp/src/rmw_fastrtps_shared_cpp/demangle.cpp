@@ -36,7 +36,7 @@ _demangle_if_ros_topic(const std::string & topic_name)
 std::string
 _demangle_if_ros_type(const std::string & dds_type_string)
 {
-  if (dds_type_string[dds_type_string.size() - 1] != '_') {
+  if (dds_type_string.empty() || dds_type_string.back() != '_') {
     // not a ROS type
     return dds_type_string;
   }
