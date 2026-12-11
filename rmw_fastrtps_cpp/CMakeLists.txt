@@ -172,6 +172,17 @@ if(BUILD_TESTING)
     test_msgs::test_msgs
   )
 
+  ament_add_gtest(test_subscription_content_filter
+    test/test_subscription_content_filter.cpp)
+  target_link_libraries(test_subscription_content_filter
+    osrf_testing_tools_cpp::memory_tools
+    rcutils::rcutils
+    rmw::rmw
+    rmw_fastrtps_cpp
+    rosidl_runtime_c::rosidl_runtime_c
+    test_msgs::test_msgs
+  )
+
   ament_add_gtest(test_logging test/test_logging.cpp)
   target_link_libraries(test_logging
     fastdds
