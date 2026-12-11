@@ -141,8 +141,6 @@ __rmw_subscription_set_content_filter(
   eprosima::fastdds::dds::ContentFilteredTopic * new_filtered_topic = nullptr;
   const char * identifier = subscription->implementation_identifier;
 
-<<<<<<< HEAD:rmw_fastrtps_shared_cpp/src/rmw_subscription.cpp
-=======
   // An invalid filter expression must fail before destroying the existing DataReader
   // so the subscription remains usable.
   if (!filtered_topic) {
@@ -167,15 +165,6 @@ __rmw_subscription_set_content_filter(
       }
     });
 
-  // The listener callbacks enabled for initialized events and the new message callback are
-  // carried over to the new DataReader. They are enabled when it is created, because it may
-  // match endpoints and raise statuses before create_datareader() returns.
-  const eprosima::fastdds::dds::StatusMask listener_mask =
-    (nullptr != info->data_reader_) ?
-    info->data_reader_->get_status_mask() :
-    eprosima::fastdds::dds::StatusMask::subscription_matched();
-
->>>>>>> 3f694f6 (Create ContentFilteredTopic before destroying DataReader on filter update (#991)):rmw_fastrtps_cpp/src/rmw_fastrtps_shared_cpp/rmw_subscription.cpp
   rmw_ret_t ret = rmw_fastrtps_shared_cpp::__rmw_destroy_subscription(
     identifier,
     info->node_,
