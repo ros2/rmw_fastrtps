@@ -47,12 +47,25 @@ destroy_subscription(
     auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
 
     // Delete DataReader
+<<<<<<< HEAD:rmw_fastrtps_shared_cpp/src/subscription.cpp
     ReturnCode_t ret = participant_info->subscriber_->delete_datareader(info->data_reader_);
     if (ReturnCode_t::RETCODE_OK != ret) {
       RMW_SET_ERROR_MSG("Failed to delete datareader");
       // This is the first failure on this function, and we have not changed state.
       // This means it should be safe to return an error
       return RMW_RET_ERROR;
+=======
+    if (nullptr != info->data_reader_) {
+      eprosima::fastdds::dds::ReturnCode_t ret =
+        participant_info->subscriber_->delete_datareader(info->data_reader_);
+      if (eprosima::fastdds::dds::RETCODE_OK != ret) {
+        RMW_SET_ERROR_MSG("Failed to delete datareader");
+        // This is the first failure on this function, and we have not changed state.
+        // This means it should be safe to return an error
+        return RMW_RET_ERROR;
+      }
+      info->data_reader_ = nullptr;
+>>>>>>> 3f694f6 (Create ContentFilteredTopic before destroying DataReader on filter update (#991)):rmw_fastrtps_cpp/src/rmw_fastrtps_shared_cpp/subscription.cpp
     }
 
     // Delete ContentFilteredTopic

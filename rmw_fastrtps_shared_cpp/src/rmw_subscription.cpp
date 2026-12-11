@@ -138,8 +138,44 @@ __rmw_subscription_set_content_filter(
   eprosima::fastdds::dds::DomainParticipant * dds_participant =
     info->dds_participant_;
   eprosima::fastdds::dds::TopicDescription * des_topic = nullptr;
+  eprosima::fastdds::dds::ContentFilteredTopic * new_filtered_topic = nullptr;
   const char * identifier = subscription->implementation_identifier;
 
+<<<<<<< HEAD:rmw_fastrtps_shared_cpp/src/rmw_subscription.cpp
+=======
+  // An invalid filter expression must fail before destroying the existing DataReader
+  // so the subscription remains usable.
+  if (!filtered_topic) {
+    if (!rmw_fastrtps_shared_cpp::create_content_filtered_topic(
+        dds_participant, info->topic_,
+        info->topic_name_mangled_, options, &new_filtered_topic))
+    {
+      RMW_SET_ERROR_MSG("create_contentfilteredtopic() failed to create contentfilteredtopic");
+      return RMW_RET_ERROR;
+    }
+    des_topic = new_filtered_topic;
+  } else {
+    // use the existing parent topic
+    des_topic = info->topic_;
+  }
+
+  auto cleanup_filtered_topic = rcpputils::make_scope_exit(
+    [dds_participant, new_filtered_topic]()
+    {
+      if (nullptr != new_filtered_topic) {
+        dds_participant->delete_contentfilteredtopic(new_filtered_topic);
+      }
+    });
+
+  // The listener callbacks enabled for initialized events and the new message callback are
+  // carried over to the new DataReader. They are enabled when it is created, because it may
+  // match endpoints and raise statuses before create_datareader() returns.
+  const eprosima::fastdds::dds::StatusMask listener_mask =
+    (nullptr != info->data_reader_) ?
+    info->data_reader_->get_status_mask() :
+    eprosima::fastdds::dds::StatusMask::subscription_matched();
+
+>>>>>>> 3f694f6 (Create ContentFilteredTopic before destroying DataReader on filter update (#991)):rmw_fastrtps_cpp/src/rmw_fastrtps_shared_cpp/rmw_subscription.cpp
   rmw_ret_t ret = rmw_fastrtps_shared_cpp::__rmw_destroy_subscription(
     identifier,
     info->node_,
@@ -148,23 +184,6 @@ __rmw_subscription_set_content_filter(
   if (ret != RMW_RET_OK) {
     RMW_SET_ERROR_MSG("delete subscription with reset cft");
     return RMW_RET_ERROR;
-  }
-
-  if (!filtered_topic) {
-    // create content filtered topic
-    eprosima::fastdds::dds::ContentFilteredTopic * filtered_topic = nullptr;
-    if (!rmw_fastrtps_shared_cpp::create_content_filtered_topic(
-        dds_participant, info->topic_,
-        info->topic_name_mangled_, options, &filtered_topic))
-    {
-      RMW_SET_ERROR_MSG("create_contentfilteredtopic() failed to create contentfilteredtopic");
-      return RMW_RET_ERROR;
-    }
-    info->filtered_topic_ = filtered_topic;
-    des_topic = filtered_topic;
-  } else {
-    // use the existing parent topic
-    des_topic = info->topic_;
   }
 
   // create data reader
@@ -192,6 +211,7 @@ __rmw_subscription_set_content_filter(
     [subscriber, info]()
     {
       subscriber->delete_datareader(info->data_reader_);
+      info->data_reader_ = nullptr;
     });
 
   /////
@@ -211,7 +231,9 @@ __rmw_subscription_set_content_filter(
     return RMW_RET_ERROR;
   }
 
+  info->filtered_topic_ = new_filtered_topic;
   cleanup_datareader.cancel();
+  cleanup_filtered_topic.cancel();
   return RMW_RET_OK;
 }
 
