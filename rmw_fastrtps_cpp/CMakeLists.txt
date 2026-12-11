@@ -153,6 +153,13 @@ if(BUILD_TESTING)
   )
   target_link_libraries(test_get_native_entities rmw_fastrtps_cpp)
 
+  ament_add_gtest(test_subscription_content_filter
+    test/test_subscription_content_filter.cpp)
+  ament_target_dependencies(test_subscription_content_filter
+    osrf_testing_tools_cpp rcutils rmw rosidl_runtime_c test_msgs
+  )
+  target_link_libraries(test_subscription_content_filter rmw_fastrtps_cpp)
+
   ament_add_gtest(test_logging test/test_logging.cpp)
   ament_target_dependencies(test_logging rmw)
   target_link_libraries(test_logging rmw_fastrtps_cpp)
