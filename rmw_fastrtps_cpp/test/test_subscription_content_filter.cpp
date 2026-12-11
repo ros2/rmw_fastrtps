@@ -20,6 +20,7 @@
 #include "osrf_testing_tools_cpp/scope_exit.hpp"
 
 #include "rcutils/allocator.h"
+#include "rcutils/strdup.h"
 
 #include "rmw/error_handling.h"
 #include "rmw/rmw.h"
@@ -45,8 +46,8 @@ protected:
       rmw_ret_t fini_ret = rmw_init_options_fini(&options);
       EXPECT_EQ(RMW_RET_OK, fini_ret) << rmw_get_error_string().str;
     });
-    ret = rmw_enclave_options_copy("/", &allocator, &options.enclave);
-    ASSERT_EQ(RMW_RET_OK, ret) << rmw_get_error_string().str;
+    options.enclave = rcutils_strdup("/", allocator);
+    ASSERT_STREQ("/", options.enclave);
     options.discovery_options.automatic_discovery_range = RMW_AUTOMATIC_DISCOVERY_RANGE_LOCALHOST;
     ret = rmw_init(&options, &context);
     ASSERT_EQ(RMW_RET_OK, ret) << rmw_get_error_string().str;
