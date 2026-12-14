@@ -124,6 +124,12 @@ bool TypeSupport::deserializeROSmessage(
   try {
     // Deserialize encapsulation.
     deser.read_encapsulation();
+    if (deser.get_cdr_version() != eprosima::fastcdr::CdrVersion::XCDRv1) {
+      RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+        "Unsupported CDR version deserializing message of type %s.",
+        get_name().c_str());
+      return false;
+    }
 
     // If type is not empty, deserialize message
     if (has_data_) {

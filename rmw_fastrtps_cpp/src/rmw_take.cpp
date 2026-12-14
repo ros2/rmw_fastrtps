@@ -231,6 +231,15 @@ take_buffer_aware(
     return RMW_RET_OK;
   }
 
+  if (deser.get_cdr_version() != eprosima::fastcdr::CdrVersion::XCDRv1) {
+    RCUTILS_LOG_ERROR_ONCE_NAMED(
+      "rmw_fastrtps_cpp",
+      "Unsupported CDR version in buffer-aware topic from publisher '%s': "
+      "only XCDRv1 is supported",
+      writer_hex.c_str());
+    return RMW_RET_OK;
+  }
+
   auto * backend_context =
     static_cast<const rmw_fastrtps_cpp::BufferBackendContext *>(info->serialization_context_);
   if (!backend_context) {
