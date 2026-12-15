@@ -100,6 +100,9 @@ is_ignored_local_sample(
   }
   auto sample_writer_guid =
     eprosima::fastdds::rtps::iHandle2GUID(sample_info.publication_handle);
-  return sample_writer_guid.guidPrefix == info->data_reader_->guid().guidPrefix;
+  if (nullptr == info->dds_participant_) {
+    return false;
+  }
+  return sample_writer_guid.guidPrefix == info->dds_participant_->guid().guidPrefix;
 }
 }  // namespace rmw_fastrtps_shared_cpp

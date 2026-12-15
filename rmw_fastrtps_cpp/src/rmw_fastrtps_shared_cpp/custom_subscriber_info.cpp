@@ -144,10 +144,17 @@ bool RMWSubscriptionEvent::take_event(
           liveliness_changed_ = false;
         } else {
           eprosima::fastdds::dds::LivelinessChangedStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_liveliness_changed_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_liveliness_changed_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!liveliness_changed_) {
+          if (have_current && !liveliness_changed_) {
             liveliness_changed_status_ = current;
           }
           liveliness_changed_ = false;
@@ -167,10 +174,17 @@ bool RMWSubscriptionEvent::take_event(
           deadline_changed_ = false;
         } else {
           eprosima::fastdds::dds::RequestedDeadlineMissedStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_requested_deadline_missed_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_requested_deadline_missed_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!deadline_changed_) {
+          if (have_current && !deadline_changed_) {
             requested_deadline_missed_status_ = current;
           }
           deadline_changed_ = false;
@@ -187,10 +201,17 @@ bool RMWSubscriptionEvent::take_event(
           sample_lost_changed_ = false;
         } else {
           eprosima::fastdds::dds::SampleLostStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_sample_lost_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_sample_lost_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!sample_lost_changed_) {
+          if (have_current && !sample_lost_changed_) {
             sample_lost_status_ = current;
           }
           sample_lost_changed_ = false;
@@ -207,10 +228,17 @@ bool RMWSubscriptionEvent::take_event(
           incompatible_qos_changed_ = false;
         } else {
           eprosima::fastdds::dds::RequestedIncompatibleQosStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_requested_incompatible_qos_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_requested_incompatible_qos_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!incompatible_qos_changed_) {
+          if (have_current && !incompatible_qos_changed_) {
             incompatible_qos_status_ = current;
           }
           incompatible_qos_changed_ = false;
@@ -243,9 +271,14 @@ bool RMWSubscriptionEvent::take_event(
       {
         auto rmw_data = static_cast<rmw_matched_status_t *>(event_info);
 
-        eprosima::fastdds::dds::SubscriptionMatchedStatus matched_status;
+        eprosima::fastdds::dds::SubscriptionMatchedStatus matched_status{};
         lock_mutex.unlock();
-        subscriber_info_->data_reader_->get_subscription_matched_status(matched_status);
+        {
+          auto reader_scope = subscriber_info_->acquire_data_reader();
+          if (subscriber_info_->data_reader_) {
+            subscriber_info_->data_reader_->get_subscription_matched_status(matched_status);
+          }
+        }
         lock_mutex.lock();
 
         rmw_data->total_count = static_cast<size_t>(matched_status.total_count);
@@ -296,10 +329,17 @@ void RMWSubscriptionEvent::set_on_new_event_callback(
       case RMW_EVENT_LIVELINESS_CHANGED:
         {
           eprosima::fastdds::dds::LivelinessChangedStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_liveliness_changed_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_liveliness_changed_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!liveliness_changed_) {
+          if (have_current && !liveliness_changed_) {
             liveliness_changed_status_ = current;
           }
 
@@ -318,10 +358,17 @@ void RMWSubscriptionEvent::set_on_new_event_callback(
       case RMW_EVENT_REQUESTED_DEADLINE_MISSED:
         {
           eprosima::fastdds::dds::RequestedDeadlineMissedStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_requested_deadline_missed_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_requested_deadline_missed_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!deadline_changed_) {
+          if (have_current && !deadline_changed_) {
             requested_deadline_missed_status_ = current;
           }
 
@@ -334,10 +381,17 @@ void RMWSubscriptionEvent::set_on_new_event_callback(
       case RMW_EVENT_MESSAGE_LOST:
         {
           eprosima::fastdds::dds::SampleLostStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_sample_lost_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_sample_lost_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!sample_lost_changed_) {
+          if (have_current && !sample_lost_changed_) {
             sample_lost_status_ = current;
           }
 
@@ -350,10 +404,17 @@ void RMWSubscriptionEvent::set_on_new_event_callback(
       case RMW_EVENT_REQUESTED_QOS_INCOMPATIBLE:
         {
           eprosima::fastdds::dds::RequestedIncompatibleQosStatus current;
+          bool have_current = false;
           lock_mutex.unlock();
-          subscriber_info_->data_reader_->get_requested_incompatible_qos_status(current);
+          {
+            auto reader_scope = subscriber_info_->acquire_data_reader();
+            if (subscriber_info_->data_reader_) {
+              subscriber_info_->data_reader_->get_requested_incompatible_qos_status(current);
+              have_current = true;
+            }
+          }
           lock_mutex.lock();
-          if (!incompatible_qos_changed_) {
+          if (have_current && !incompatible_qos_changed_) {
             incompatible_qos_status_ = current;
           }
 
@@ -379,12 +440,21 @@ void RMWSubscriptionEvent::set_on_new_event_callback(
           if (matched_status_.total_count_change > 0) {
             callback(user_data, matched_status_.total_count_change);
             eprosima::fastdds::dds::SubscriptionMatchedStatus current;
+            bool have_current = false;
             lock_mutex.unlock();
-            subscriber_info_->data_reader_->get_subscription_matched_status(current);
+            {
+              auto reader_scope = subscriber_info_->acquire_data_reader();
+              if (subscriber_info_->data_reader_) {
+                subscriber_info_->data_reader_->get_subscription_matched_status(current);
+                have_current = true;
+              }
+            }
             lock_mutex.lock();
-            matched_status_ = current;
-            matched_status_.total_count_change = 0;
-            matched_status_.current_count_change = 0;
+            if (have_current) {
+              matched_status_ = current;
+              matched_status_.total_count_change = 0;
+              matched_status_.current_count_change = 0;
+            }
           }
         }
         break;
@@ -407,7 +477,11 @@ void RMWSubscriptionEvent::enable_event(rmw_event_type_t event_type)
     return;
   }
 
+  auto reader_scope = subscriber_info_->acquire_data_reader();
   eprosima::fastdds::dds::DataReader * data_reader = subscriber_info_->data_reader_;
+  if (nullptr == data_reader) {
+    return;
+  }
   const eprosima::fastdds::dds::StatusMask event_mask =
     rmw_fastrtps_shared_cpp::internal::rmw_event_to_dds_statusmask(event_type);
   bool newly_enabled = false;
@@ -443,41 +517,58 @@ RMWSubscriptionEvent::set_on_new_message_callback(
   rmw_event_callback_t callback)
 {
   if (callback) {
-    auto unread_messages = subscriber_info_->data_reader_->get_unread_count(true);
-    // Buffer-aware samples are received on the buffer channel DataReaders instead.
-    for (auto * reader : {subscriber_info_->cpu_data_reader_,
-        subscriber_info_->accel_data_reader_})
     {
-      if (reader) {
-        unread_messages += reader->get_unread_count(true);
+      std::lock_guard<std::mutex> lock_mutex(on_new_message_m_);
+      new_message_user_data_ = user_data;
+      on_new_message_cb_ = callback;
+    }
+
+    size_t unread_messages = 0;
+    {
+      auto reader_scope = subscriber_info_->acquire_data_reader();
+      if (nullptr != subscriber_info_->data_reader_) {
+        {
+          // set_listener() acquires the reader's internal mutex, so on_new_message_m_ must not
+          // be held here (see update_data_available()).
+          std::lock_guard<std::mutex> lock_mask(listener_mask_m_);
+          eprosima::fastdds::dds::StatusMask status_mask =
+            subscriber_info_->data_reader_->get_status_mask();
+          status_mask |= eprosima::fastdds::dds::StatusMask::data_available();
+          subscriber_info_->data_reader_->set_listener(
+            subscriber_info_->data_reader_listener_, status_mask);
+        }
+        unread_messages = subscriber_info_->data_reader_->get_unread_count(true);
+      }
+      // Buffer-aware samples are received on the buffer channel DataReaders instead.
+      for (auto * reader : {subscriber_info_->cpu_data_reader_,
+          subscriber_info_->accel_data_reader_})
+      {
+        if (reader) {
+          unread_messages += reader->get_unread_count(true);
+        }
+      }
+    }
+
+    if (0 < unread_messages) {
+      std::lock_guard<std::mutex> lock_mutex(on_new_message_m_);
+      if (on_new_message_cb_) {
+        on_new_message_cb_(new_message_user_data_, unread_messages);
+      }
+    }
+  } else {
+    {
+      auto reader_scope = subscriber_info_->acquire_data_reader();
+      if (nullptr != subscriber_info_->data_reader_) {
+        std::lock_guard<std::mutex> lock_mask(listener_mask_m_);
+        eprosima::fastdds::dds::StatusMask status_mask =
+          subscriber_info_->data_reader_->get_status_mask();
+        status_mask &= ~eprosima::fastdds::dds::StatusMask::data_available();
+        subscriber_info_->data_reader_->set_listener(
+          subscriber_info_->data_reader_listener_, status_mask);
       }
     }
 
     std::lock_guard<std::mutex> lock_mutex(on_new_message_m_);
-
-    if (0 < unread_messages) {
-      callback(user_data, unread_messages);
-    }
-
-    new_message_user_data_ = user_data;
-    on_new_message_cb_ = callback;
-
-    std::lock_guard<std::mutex> lock_mask(listener_mask_m_);
-    eprosima::fastdds::dds::StatusMask status_mask =
-      subscriber_info_->data_reader_->get_status_mask();
-    status_mask |= eprosima::fastdds::dds::StatusMask::data_available();
-    subscriber_info_->data_reader_->set_listener(
-      subscriber_info_->data_reader_listener_, status_mask);
-  } else {
-    std::lock_guard<std::mutex> lock_mutex(on_new_message_m_);
-
-    std::lock_guard<std::mutex> lock_mask(listener_mask_m_);
-    eprosima::fastdds::dds::StatusMask status_mask =
-      subscriber_info_->data_reader_->get_status_mask();
-    status_mask &= ~eprosima::fastdds::dds::StatusMask::data_available();
-    subscriber_info_->data_reader_->set_listener(
-      subscriber_info_->data_reader_listener_, status_mask);
-
     new_message_user_data_ = nullptr;
     on_new_message_cb_ = nullptr;
   }

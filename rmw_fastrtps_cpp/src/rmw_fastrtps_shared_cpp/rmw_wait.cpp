@@ -12,15 +12,24 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <algorithm>
+#include <chrono>
+#include <limits>
+#include <vector>
+
 #include "rcutils/macros.h"
 
 #include "rmw/error_handling.h"
 #include "rmw/rmw.h"
+#include "rmw/time.h"
+
+#include "rmw_dds_common/time_utils.hpp"
 
 #include "rmw_fastrtps_shared_cpp/custom_client_info.hpp"
 #include "rmw_fastrtps_shared_cpp/custom_service_info.hpp"
 #include "rmw_fastrtps_shared_cpp/custom_subscriber_info.hpp"
 #include "rmw_fastrtps_shared_cpp/rmw_common.hpp"
+#include "time_utils.hpp"
 
 #include "fastdds/dds/core/condition/WaitSet.hpp"
 #include "fastdds/dds/core/condition/GuardCondition.hpp"
@@ -43,6 +52,7 @@ static bool data_reader_has_data(
 static bool subscription_has_data(
   const CustomSubscriberInfo * custom_subscriber_info)
 {
+  auto reader_scope = custom_subscriber_info->acquire_data_reader();
   return data_reader_has_data(custom_subscriber_info->data_reader_) ||
          data_reader_has_data(custom_subscriber_info->cpu_data_reader_) ||
          data_reader_has_data(custom_subscriber_info->accel_data_reader_);
@@ -167,92 +177,168 @@ __rmw_wait(
   // In all three cases, it's better if this crashes soon enough.
   auto fastdds_wait_set = static_cast<eprosima::fastdds::dds::WaitSet *>(wait_set->data);
 
-  /// Check if any conditions are already true before waiting,
-  /// allowing us to skip some work of attaching/detaching
-  bool skip_wait = has_triggered_condition(
-    subscriptions, guard_conditions, services, clients, events);
+  // Sort and deduplicate subscriptions so acquiring multiple DataReaderScopes never forms a
+  // lock-order cycle or double-acquires a duplicate pointer.
+  std::vector<CustomSubscriberInfo *> unique_subs;
+  if (subscriptions && subscriptions->subscriber_count > 0) {
+    unique_subs.reserve(subscriptions->subscriber_count);
+    for (size_t i = 0; i < subscriptions->subscriber_count; ++i) {
+      if (subscriptions->subscribers[i]) {
+        unique_subs.push_back(static_cast<CustomSubscriberInfo *>(subscriptions->subscribers[i]));
+      }
+    }
+    std::sort(unique_subs.begin(), unique_subs.end());
+    unique_subs.erase(std::unique(unique_subs.begin(), unique_subs.end()), unique_subs.end());
+  }
+
+  const bool has_finite_timeout =
+    (wait_timeout != nullptr && !rmw_time_equal(*wait_timeout, RMW_DURATION_INFINITE));
+  const rmw_time_t clamped_timeout = has_finite_timeout ?
+    rmw_dds_common::clamp_rmw_time_to_dds_time(*wait_timeout) : rmw_time_t{};
+  const auto wait_start = has_finite_timeout ?
+    std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+
+  bool skip_wait = false;
   bool wait_result = true;
-  std::vector<eprosima::fastdds::dds::Condition *> attached_conditions;
 
-  if (!skip_wait) {
-    // In the case that a wait is needed (no triggered conditions), gather the conditions
-    // to be added to the waitset.
-    if (subscriptions) {
-      for (size_t i = 0; i < subscriptions->subscriber_count; ++i) {
-        void * data = subscriptions->subscribers[i];
-        auto custom_subscriber_info = static_cast<CustomSubscriberInfo *>(data);
-        attached_conditions.push_back(
-          &custom_subscriber_info->data_reader_->get_statuscondition());
-        if (custom_subscriber_info->cpu_data_reader_) {
-          attached_conditions.push_back(
-            &custom_subscriber_info->cpu_data_reader_->get_statuscondition());
+  for (size_t attempt = 0;; ++attempt) {
+    if (has_triggered_condition(subscriptions, guard_conditions, services, clients, events)) {
+      skip_wait = true;
+      break;
+    }
+
+    Duration_t timeout = eprosima::fastdds::dds::c_TimeInfinite;
+    if (has_finite_timeout) {
+      if (0 == attempt) {
+        timeout = rmw_time_to_fastrtps(*wait_timeout);
+      } else {
+        const auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+          std::chrono::steady_clock::now() - wait_start).count();
+        const uint64_t elapsed_sec = (elapsed_ns > 0) ?
+          static_cast<uint64_t>(elapsed_ns) / 1000000000ULL : 0ULL;
+        const uint64_t elapsed_rem_nsec = (elapsed_ns > 0) ?
+          static_cast<uint64_t>(elapsed_ns) % 1000000000ULL : 0ULL;
+        const uint64_t orig_sec = clamped_timeout.sec + (clamped_timeout.nsec / 1000000000ULL);
+        const uint64_t orig_nsec = clamped_timeout.nsec % 1000000000ULL;
+        if (elapsed_sec > orig_sec ||
+          (elapsed_sec == orig_sec && elapsed_rem_nsec >= orig_nsec))
+        {
+          wait_result = false;
+          break;
         }
-        if (custom_subscriber_info->accel_data_reader_) {
-          attached_conditions.push_back(
-            &custom_subscriber_info->accel_data_reader_->get_statuscondition());
+        uint64_t rem_sec = orig_sec - elapsed_sec;
+        uint64_t rem_nsec = 0;
+        if (orig_nsec >= elapsed_rem_nsec) {
+          rem_nsec = orig_nsec - elapsed_rem_nsec;
+        } else {
+          --rem_sec;
+          rem_nsec = 1000000000ULL + orig_nsec - elapsed_rem_nsec;
+        }
+        timeout = Duration_t{
+          static_cast<int32_t>(std::min<uint64_t>(
+            rem_sec, static_cast<uint64_t>(std::numeric_limits<int32_t>::max()))),
+          static_cast<uint32_t>(rem_nsec)};
+      }
+    }
+
+    bool woke_only_for_cft_reset = false;
+    eprosima::fastdds::dds::ReturnCode_t ret_code = eprosima::fastdds::dds::RETCODE_TIMEOUT;
+    {
+      std::vector<CustomSubscriberInfo::DataReaderScope> reader_scopes;
+      reader_scopes.reserve(unique_subs.size());
+      for (CustomSubscriberInfo * sub : unique_subs) {
+        reader_scopes.push_back(sub->acquire_data_reader());
+      }
+
+      std::vector<eprosima::fastdds::dds::Condition *> attached_conditions;
+      for (CustomSubscriberInfo * sub : unique_subs) {
+        if (sub->data_reader_) {
+          attached_conditions.push_back(&sub->data_reader_->get_statuscondition());
+        }
+        attached_conditions.push_back(&sub->data_reader_changed_guard_);
+        if (sub->cpu_data_reader_) {
+          attached_conditions.push_back(&sub->cpu_data_reader_->get_statuscondition());
+        }
+        if (sub->accel_data_reader_) {
+          attached_conditions.push_back(&sub->accel_data_reader_->get_statuscondition());
         }
       }
-    }
 
-    if (clients) {
-      for (size_t i = 0; i < clients->client_count; ++i) {
-        void * data = clients->clients[i];
-        auto custom_client_info = static_cast<CustomClientInfo *>(data);
-        attached_conditions.push_back(
-          &custom_client_info->response_reader_->get_statuscondition());
+      if (clients) {
+        for (size_t i = 0; i < clients->client_count; ++i) {
+          void * data = clients->clients[i];
+          auto custom_client_info = static_cast<CustomClientInfo *>(data);
+          attached_conditions.push_back(
+            &custom_client_info->response_reader_->get_statuscondition());
+        }
+      }
+
+      if (services) {
+        for (size_t i = 0; i < services->service_count; ++i) {
+          void * data = services->services[i];
+          auto custom_service_info = static_cast<CustomServiceInfo *>(data);
+          attached_conditions.push_back(
+            &custom_service_info->request_reader_->get_statuscondition());
+        }
+      }
+
+      if (events) {
+        // Only the event guard: the entity's StatusCondition is shared with its data and its
+        // other events, and would wake this wait for statuses that are not this event's.
+        for (size_t i = 0; i < events->event_count; ++i) {
+          auto event = static_cast<rmw_event_t *>(events->events[i]);
+          auto custom_event_info = static_cast<CustomEventInfo *>(event->data);
+          attached_conditions.push_back(
+            &custom_event_info->get_listener()->get_event_guard(event->event_type));
+        }
+      }
+
+      if (guard_conditions) {
+        for (size_t i = 0; i < guard_conditions->guard_condition_count; ++i) {
+          void * data = guard_conditions->guard_conditions[i];
+          attached_conditions.push_back(
+            static_cast<eprosima::fastdds::dds::GuardCondition *>(data));
+        }
+      }
+
+      // Attach all of the conditions to the wait set.
+      // TODO(mjcarroll): When upstream has the ability to attach a vector of conditions,
+      // switch to that API
+      for (auto & condition : attached_conditions) {
+        fastdds_wait_set->attach_condition(*condition);
+      }
+
+      eprosima::fastdds::dds::ConditionSeq triggered_conditions;
+      ret_code = fastdds_wait_set->wait(triggered_conditions, timeout);
+
+      // Detach all of the conditions from the wait set before releasing DataReaderScopes so no
+      // WaitSet holds a pointer to a StatusCondition destroyed by set_content_filter().
+      // TODO(mjcarroll): When upstream has the ability to detach a vector of conditions,
+      // switch to that API
+      for (auto & condition : attached_conditions) {
+        fastdds_wait_set->detach_condition(*condition);
+      }
+
+      if (eprosima::fastdds::dds::RETCODE_OK == ret_code && !triggered_conditions.empty()) {
+        woke_only_for_cft_reset = std::all_of(
+          triggered_conditions.begin(),
+          triggered_conditions.end(),
+          [&unique_subs](const eprosima::fastdds::dds::Condition * cond)
+          {
+            return std::any_of(
+              unique_subs.begin(),
+              unique_subs.end(),
+              [cond](const CustomSubscriberInfo * sub)
+              {
+                return cond == &sub->data_reader_changed_guard_;
+              });
+          });
       }
     }
 
-    if (services) {
-      for (size_t i = 0; i < services->service_count; ++i) {
-        void * data = services->services[i];
-        auto custom_service_info = static_cast<CustomServiceInfo *>(data);
-        attached_conditions.push_back(
-          &custom_service_info->request_reader_->get_statuscondition());
-      }
-    }
-
-    if (events) {
-      // Only the event guard: the entity's StatusCondition is shared with its data and its
-      // other events, and would wake this wait for statuses that are not this event's.
-      for (size_t i = 0; i < events->event_count; ++i) {
-        auto event = static_cast<rmw_event_t *>(events->events[i]);
-        auto custom_event_info = static_cast<CustomEventInfo *>(event->data);
-        attached_conditions.push_back(
-          &custom_event_info->get_listener()->get_event_guard(event->event_type));
-      }
-    }
-
-    if (guard_conditions) {
-      for (size_t i = 0; i < guard_conditions->guard_condition_count; ++i) {
-        void * data = guard_conditions->guard_conditions[i];
-        attached_conditions.push_back(
-          static_cast<eprosima::fastdds::dds::GuardCondition *>(data));
-      }
-    }
-
-    // Attach all of the conditions to the wait set.
-    // TODO(mjcarroll): When upstream has the ability to attach a vector of conditions,
-    // switch to that API
-    for (auto & condition : attached_conditions) {
-      fastdds_wait_set->attach_condition(*condition);
-    }
-
-    Duration_t timeout = (wait_timeout) ?
-      Duration_t{static_cast<int32_t>(wait_timeout->sec),
-      static_cast<uint32_t>(wait_timeout->nsec)} : eprosima::fastdds::dds::c_TimeInfinite;
-
-    eprosima::fastdds::dds::ConditionSeq triggered_conditions;
-    eprosima::fastdds::dds::ReturnCode_t ret_code = fastdds_wait_set->wait(
-      triggered_conditions,
-      timeout);
-    wait_result = (ret_code == eprosima::fastdds::dds::RETCODE_OK);
-
-    // Detach all of the conditions from the wait set.
-    // TODO(mjcarroll): When upstream has the ability to detach a vector of conditions,
-    // switch to that API
-    for (auto & condition : attached_conditions) {
-      fastdds_wait_set->detach_condition(*condition);
+    if (!woke_only_for_cft_reset) {
+      wait_result = (ret_code == eprosima::fastdds::dds::RETCODE_OK);
+      break;
     }
   }
 
