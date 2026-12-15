@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <condition_variable>
 #include <cstring>
 #include <limits>
 #include <map>
@@ -28,6 +29,7 @@
 #include <utility>
 #include <vector>
 
+#include "fastdds/dds/core/condition/GuardCondition.hpp"
 #include "fastdds/dds/core/status/DeadlineMissedStatus.hpp"
 #include "fastdds/dds/core/status/LivelinessChangedStatus.hpp"
 #include "fastdds/dds/core/status/SubscriptionMatchedStatus.hpp"
@@ -119,7 +121,73 @@ struct BufferSubscriptionState
 
 struct CustomSubscriberInfo : public CustomEventInfo
 {
+  class DataReaderScope
+  {
+public:
+    explicit DataReaderScope(const CustomSubscriberInfo * owner)
+    : owner_(owner)
+    {
+      std::unique_lock<std::mutex> lock(owner_->data_reader_mutex_);
+      owner_->data_reader_cv_.wait(
+        lock, [this]() {return !owner_->cft_reset_in_progress_;});
+      ++owner_->active_data_reader_users_;
+    }
+
+    ~DataReaderScope()
+    {
+      release();
+    }
+
+    DataReaderScope(const DataReaderScope &) = delete;
+    DataReaderScope & operator=(const DataReaderScope &) = delete;
+
+    DataReaderScope(DataReaderScope && other) noexcept
+    : owner_(other.owner_)
+    {
+      other.owner_ = nullptr;
+    }
+
+    DataReaderScope & operator=(DataReaderScope && other) noexcept
+    {
+      if (this != &other) {
+        release();
+        owner_ = other.owner_;
+        other.owner_ = nullptr;
+      }
+      return *this;
+    }
+
+private:
+    void release()
+    {
+      if (nullptr == owner_) {
+        return;
+      }
+      std::lock_guard<std::mutex> lock(owner_->data_reader_mutex_);
+      if (owner_->active_data_reader_users_ > 0 &&
+        0 == --owner_->active_data_reader_users_)
+      {
+        owner_->data_reader_cv_.notify_all();
+      }
+      owner_ = nullptr;
+    }
+
+    const CustomSubscriberInfo * owner_{nullptr};
+  };
+
+  DataReaderScope acquire_data_reader() const
+  {
+    return DataReaderScope(this);
+  }
+
   virtual ~CustomSubscriberInfo() = default;
+
+  mutable std::mutex data_reader_mutex_;
+  mutable std::condition_variable data_reader_cv_;
+  mutable size_t active_data_reader_users_{0};
+  bool cft_reset_in_progress_{false};
+  std::mutex cft_mutex_;
+  eprosima::fastdds::dds::GuardCondition data_reader_changed_guard_;
 
   eprosima::fastdds::dds::DataReader * data_reader_ {nullptr};
   RMWSubscriptionEvent * subscription_event_{nullptr};
