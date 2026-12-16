@@ -111,6 +111,7 @@ TEST(DemangleTest, demangle_if_ros_topic) {
   EXPECT_EQ(overlong_topic, _demangle_if_ros_topic(overlong_topic));
   EXPECT_EQ("/chatter", _demangle_if_ros_topic("rt/chatter"));
   EXPECT_EQ("/srvRequest", _demangle_if_ros_topic("rq/srvRequest"));
+  EXPECT_EQ("/srvReply", _demangle_if_ros_topic("rr/srvReply"));
 }
 
 TEST(DemangleTest, demangle_ros_topic_from_topic) {
@@ -185,6 +186,7 @@ TEST(DemangleTest, demangle_if_ros_type) {
   EXPECT_EQ("", _demangle_if_ros_type(""));
   EXPECT_EQ("_", _demangle_if_ros_type("_"));
   EXPECT_EQ("not_a_ros_type", _demangle_if_ros_type("not_a_ros_type"));
+  EXPECT_EQ("not_a_ros_type_", _demangle_if_ros_type("not_a_ros_type_"));
   EXPECT_EQ("dds_::", _demangle_if_ros_type("dds_::"));
   EXPECT_EQ("", _demangle_if_ros_type("dds_::_"));
   EXPECT_EQ("std_msgs/msg/String", _demangle_if_ros_type("std_msgs::msg::dds_::String_"));

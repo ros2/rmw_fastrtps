@@ -31,7 +31,7 @@ namespace
 bool
 _is_valid_ros_name(const std::string & name)
 {
-  int result = RMW_TOPIC_VALID;
+  int result = RMW_TOPIC_INVALID_IS_EMPTY_STRING;
   return RMW_RET_OK == rmw_validate_full_topic_name_with_size(
     name.data(), name.size(), &result, nullptr) &&
          RMW_TOPIC_VALID == result;
