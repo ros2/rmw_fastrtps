@@ -20,16 +20,33 @@
 #include "rcpputils/find_and_replace.hpp"
 #include "rcutils/logging_macros.h"
 #include "rcutils/types.h"
+#include "rmw/validate_full_topic_name.h"
 
 #include "rmw_fastrtps_shared_cpp/namespace_prefix.hpp"
 
 #include "demangle.hpp"
 
+namespace
+{
+bool
+_is_valid_ros_name(const std::string & name)
+{
+  int result = RMW_TOPIC_VALID;
+  return RMW_RET_OK == rmw_validate_full_topic_name_with_size(
+    name.data(), name.size(), &result, nullptr) &&
+         RMW_TOPIC_VALID == result;
+}
+}  // namespace
+
 /// Return the demangle ROS topic or the original if not a ROS topic.
 std::string
 _demangle_if_ros_topic(const std::string & topic_name)
 {
-  return _strip_ros_prefix_if_exists(topic_name);
+  const std::string ros_name = _strip_ros_prefix_if_exists(topic_name);
+  if (ros_name != topic_name && !_is_valid_ros_name(ros_name)) {
+    return topic_name;
+  }
+  return ros_name;
 }
 
 /// Return the demangled ROS type or the original if not a ROS type.
@@ -59,7 +76,8 @@ _demangle_if_ros_type(const std::string & dds_type_string)
 std::string
 _demangle_ros_topic_from_topic(const std::string & topic_name)
 {
-  return _resolve_prefix(topic_name, ros_topic_prefix);
+  const std::string ros_name = _resolve_prefix(topic_name, ros_topic_prefix);
+  return _is_valid_ros_name(ros_name) ? ros_name : "";
 }
 
 /// Return the service name for a given topic if it is part of one, else "".
@@ -88,7 +106,8 @@ _demangle_service_from_topic(
       ", report this: '%s'", topic_name.c_str());
     return "";
   }
-  return service_name.substr(0, suffix_position);
+  const std::string ros_name = service_name.substr(0, suffix_position);
+  return _is_valid_ros_name(ros_name) ? ros_name : "";
 }
 
 std::string
