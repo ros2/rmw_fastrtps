@@ -165,6 +165,14 @@ __rmw_subscription_set_content_filter(
       }
     });
 
+  // The listener callbacks enabled for initialized events and the new message callback are
+  // carried over to the new DataReader. They are enabled when it is created, because it may
+  // match endpoints and raise statuses before create_datareader() returns.
+  const eprosima::fastdds::dds::StatusMask listener_mask =
+    (nullptr != info->data_reader_) ?
+    info->data_reader_->get_status_mask() :
+    eprosima::fastdds::dds::StatusMask::subscription_matched();
+
   rmw_ret_t ret = rmw_fastrtps_shared_cpp::__rmw_destroy_subscription(
     identifier,
     info->node_,
@@ -185,7 +193,8 @@ __rmw_subscription_set_content_filter(
       subscriber,
       des_topic,
       info->data_reader_listener_,
-      &info->data_reader_))
+      &info->data_reader_,
+      listener_mask))
   {
     RMW_SET_ERROR_MSG("create_datareader() could not create data reader");
     return RMW_RET_ERROR;

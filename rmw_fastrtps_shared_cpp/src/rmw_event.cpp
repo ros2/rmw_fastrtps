@@ -18,6 +18,8 @@
 
 #include "event_helpers.hpp"
 #include "rmw_fastrtps_shared_cpp/custom_event_info.hpp"
+#include "rmw_fastrtps_shared_cpp/custom_publisher_info.hpp"
+#include "rmw_fastrtps_shared_cpp/custom_subscriber_info.hpp"
 #include "rmw_fastrtps_shared_cpp/rmw_common.hpp"
 #include "types/event_types.hpp"
 
@@ -141,11 +143,19 @@ __rmw_init_event(
   rmw_event->implementation_identifier = topic_endpoint_impl_identifier;
   rmw_event->data = data;
   rmw_event->event_type = event_type;
+  // Events are waited on through their event guard. The entity's StatusCondition is left
+  // alone: it is shared with the entity's data and other events, so waiting on it would
+  // wake event waits for unrelated statuses.
   CustomEventInfo * event = static_cast<CustomEventInfo *>(rmw_event->data);
-  eprosima::fastdds::dds::StatusMask status_mask =
-    event->get_listener()->get_statuscondition().get_enabled_statuses();
-  status_mask |= rmw_fastrtps_shared_cpp::internal::rmw_event_to_dds_statusmask(event_type);
-  event->get_listener()->get_statuscondition().set_enabled_statuses(status_mask);
+  EventListenerInterface * listener = event->get_listener();
+  if (auto pub_event = dynamic_cast<RMWPublisherEvent *>(listener)) {
+    pub_event->enable_event(event_type);
+  } else if (auto sub_event = dynamic_cast<RMWSubscriptionEvent *>(listener)) {
+    sub_event->enable_event(event_type);
+  } else {
+    RMW_SET_ERROR_MSG("unknown event listener type");
+    return RMW_RET_ERROR;
+  }
 
   return RMW_RET_OK;
 }
