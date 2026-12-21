@@ -2,6 +2,11 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+8.4.6 (2026-12-04)
+------------------
+* Fix serialized takes dropping the sample after an ignored one (backport `#975 <https://github.com/ros2/rmw_fastrtps//issues/975>`_) (`#982 <https://github.com/ros2/rmw_fastrtps//issues/982>`_)
+* Contributors: mergify[bot]
+
 8.4.5 (2026-11-03)
 ------------------
 
