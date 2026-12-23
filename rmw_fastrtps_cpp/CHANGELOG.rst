@@ -2,6 +2,15 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Create ContentFilteredTopic before destroying DataReader on filter update (backport `#991 <https://github.com/ros2/rmw_fastrtps/issues/991>`_) (`#998 <https://github.com/ros2/rmw_fastrtps/issues/998>`_)
+  (cherry picked from commit 3f694f6ea8a24e224e6264aab3c03a74c0a285b9)
+  Co-authored-by: Trần Hoài Phú <162402244+TranHoaiPhu@users.noreply.github.com>
+  Co-authored-by: Alejandro Hernandez Cordero <ahcorde@gmail.com>
+  Co-authored-by: Claude Fable 5.2 <noreply@anthropic.com>
+* Contributors: mergify[bot]
+
 9.4.12 (2026-12-04)
 -------------------
 * Fix serialized takes dropping the sample after an ignored one (backport `#975 <https://github.com/ros2/rmw_fastrtps//issues/975>`_) (`#980 <https://github.com/ros2/rmw_fastrtps//issues/980>`_)
