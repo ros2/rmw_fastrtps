@@ -2,8 +2,8 @@
 Changelog for package rmw_fastrtps_shared_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+9.4.13 (2026-12-23)
+-------------------
 * Create ContentFilteredTopic before destroying DataReader on filter update (backport `#991 <https://github.com/ros2/rmw_fastrtps/issues/991>`_) (`#998 <https://github.com/ros2/rmw_fastrtps/issues/998>`_)
   (cherry picked from commit 3f694f6ea8a24e224e6264aab3c03a74c0a285b9)
   Co-authored-by: Trần Hoài Phú <162402244+TranHoaiPhu@users.noreply.github.com>
