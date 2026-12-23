@@ -210,6 +210,14 @@ init_context_impl(
         buffer_endpoint_registry->notify_publisher_discovered(info);
       }
     });
+  // Tell the buffer-aware publishers when a reader is removed, so they stop counting it.
+  participant_info->listener_->set_buffer_reader_removed_callback(
+    [buffer_endpoint_registry](const rmw_gid_t & gid)
+    {
+      if (buffer_endpoint_registry) {
+        buffer_endpoint_registry->notify_subscriber_removed(gid);
+      }
+    });
 
   common_context->graph_cache.set_on_change_callback(
     [guard_condition = graph_guard_condition.get()]()
