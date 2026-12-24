@@ -251,11 +251,8 @@ rmw_subscription_set_content_filter(
     subscription->implementation_identifier,
     eprosima_fastrtps_identifier,
     return RMW_RET_INCORRECT_RMW_IMPLEMENTATION);
-  rmw_ret_t ret = rmw_fastrtps_shared_cpp::__rmw_subscription_set_content_filter(
+  return rmw_fastrtps_shared_cpp::__rmw_subscription_set_content_filter(
     subscription, options);
-  auto info = static_cast<const CustomSubscriberInfo *>(subscription->data);
-  subscription->is_cft_enabled = (info && info->filtered_topic_);
-  return ret;
 }
 
 rmw_ret_t

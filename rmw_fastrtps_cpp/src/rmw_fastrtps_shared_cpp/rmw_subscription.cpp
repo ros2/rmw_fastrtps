@@ -13,8 +13,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <utility>
+#include <mutex>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "rmw/allocators.h"
 #include "rmw/error_handling.h"
@@ -96,7 +98,12 @@ __rmw_subscription_get_actual_qos(
   rmw_qos_profile_t * qos)
 {
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
+  auto reader_scope = info->acquire_data_reader();
   eprosima::fastdds::dds::DataReader * fastdds_dr = info->data_reader_;
+  if (nullptr == fastdds_dr) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
   const eprosima::fastdds::dds::DataReaderQos & dds_qos = fastdds_dr->get_qos();
 
   dds_qos_to_rmw_qos(dds_qos, qos);
@@ -111,6 +118,7 @@ __rmw_subscription_set_content_filter(
 )
 {
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
+  std::lock_guard<std::mutex> cft_lock(info->cft_mutex_);
   eprosima::fastdds::dds::ContentFilteredTopic * filtered_topic = info->filtered_topic_;
   const bool filter_expression_empty = (*options->filter_expression == '\0');
 
@@ -163,6 +171,33 @@ __rmw_subscription_set_content_filter(
       if (nullptr != new_filtered_topic) {
         dds_participant->delete_contentfilteredtopic(new_filtered_topic);
       }
+    });
+
+  // Gate concurrent DataReader users (rmw_wait, rmw_take, QoS/event queries) while
+  // replacing info->data_reader_. data_reader_mutex_ is not held across Fast DDS reader
+  // destruction/creation so listener callbacks cannot invert locks; cft_mutex_ only serializes
+  // concurrent content filter operations and is never acquired from listener callbacks.
+  {
+    std::lock_guard<std::mutex> lock(info->data_reader_mutex_);
+    info->cft_reset_in_progress_ = true;
+  }
+  info->data_reader_changed_guard_.set_trigger_value(true);
+  {
+    std::unique_lock<std::mutex> lock(info->data_reader_mutex_);
+    info->data_reader_cv_.wait(
+      lock, [info]() {return 0 == info->active_data_reader_users_;});
+  }
+
+  auto release_cft_reset = rcpputils::make_scope_exit(
+    [subscription, info]()
+    {
+      subscription->is_cft_enabled = (nullptr != info->filtered_topic_);
+      info->data_reader_changed_guard_.set_trigger_value(false);
+      {
+        std::lock_guard<std::mutex> lock(info->data_reader_mutex_);
+        info->cft_reset_in_progress_ = false;
+      }
+      info->data_reader_cv_.notify_all();
     });
 
   // The listener callbacks enabled for initialized events and the new message callback are
@@ -243,6 +278,7 @@ __rmw_subscription_get_content_filter(
 )
 {
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
+  std::lock_guard<std::mutex> cft_lock(info->cft_mutex_);
   eprosima::fastdds::dds::ContentFilteredTopic * filtered_topic = info->filtered_topic_;
 
   if (nullptr == filtered_topic) {

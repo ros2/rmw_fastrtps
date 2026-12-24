@@ -84,6 +84,11 @@ _take(
 
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
   RCUTILS_CHECK_FOR_NULL_WITH_MSG(info, "custom subscriber info is null", return RMW_RET_ERROR);
+  auto reader_scope = info->acquire_data_reader();
+  if (nullptr == info->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
 
   rmw_fastrtps_shared_cpp::SerializedData data;
   data.type = FASTDDS_SERIALIZED_DATA_TYPE_ROS_MESSAGE;
@@ -276,6 +281,11 @@ _take_serialized_message(
 
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
   RCUTILS_CHECK_FOR_NULL_WITH_MSG(info, "custom subscriber info is null", return RMW_RET_ERROR);
+  auto reader_scope = info->acquire_data_reader();
+  if (nullptr == info->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
 
   eprosima::fastcdr::FastBuffer buffer;
 
@@ -391,6 +401,11 @@ _take_dynamic_message(
 
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
   RCUTILS_CHECK_FOR_NULL_WITH_MSG(info, "custom subscriber info is null", return RMW_RET_ERROR);
+  auto reader_scope = info->acquire_data_reader();
+  if (nullptr == info->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
 
   eprosima::fastcdr::FastBuffer buffer;
 
@@ -566,6 +581,11 @@ __rmw_take_loaned_message_internal(
   RMW_CHECK_ARGUMENT_FOR_NULL(taken, RMW_RET_INVALID_ARGUMENT);
 
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
+  auto reader_scope = info->acquire_data_reader();
+  if (nullptr == info->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
 
   auto item = std::make_unique<rmw_fastrtps_shared_cpp::LoanManager::Item>();
 
@@ -624,6 +644,11 @@ __rmw_return_loaned_message_from_subscription(
   RMW_CHECK_ARGUMENT_FOR_NULL(loaned_message, RMW_RET_INVALID_ARGUMENT);
 
   auto info = static_cast<CustomSubscriberInfo *>(subscription->data);
+  auto reader_scope = info->acquire_data_reader();
+  if (nullptr == info->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
   std::unique_ptr<rmw_fastrtps_shared_cpp::LoanManager::Item> item;
   item = info->loan_manager_->erase_item(loaned_message);
   if (item != nullptr) {

@@ -99,6 +99,11 @@ __rmw_subscription_get_network_flow_endpoints(
   // Retrieve the listener locators
   CustomSubscriberInfo * data =
     static_cast<CustomSubscriberInfo *>(subscription->data);
+  auto reader_scope = data->acquire_data_reader();
+  if (nullptr == data->data_reader_) {
+    RMW_SET_ERROR_MSG("subscription data reader is null");
+    return RMW_RET_ERROR;
+  }
   LocatorList_t locators;
   data->data_reader_->get_listening_locators(locators);
 
