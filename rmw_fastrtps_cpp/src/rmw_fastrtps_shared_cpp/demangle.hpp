@@ -18,27 +18,35 @@
 
 #include <string>
 
+#include "rmw_fastrtps_cpp/visibility_control.h"
+
 /// Return the demangle ROS topic or the original if not a ROS topic.
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_if_ros_topic(const std::string & topic_name);
 
 /// Return the demangled ROS type or the original if not a ROS type.
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_if_ros_type(const std::string & dds_type_string);
 
 /// Return the topic name for a given topic if it is part of one, else "".
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_ros_topic_from_topic(const std::string & topic_name);
 
 /// Return the service name for a given topic if it is part of a service, else "".
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_service_from_topic(const std::string & topic_name);
 
 /// Return the service name for a given topic if it is part of a service request, else "".
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_service_request_from_topic(const std::string & topic_name);
 
 /// Return the service name for a given topic if it is part of a service reply, else "".
+RMW_FASTRTPS_CPP_PUBLIC
 std::string
 _demangle_service_reply_from_topic(const std::string & topic_name);
 

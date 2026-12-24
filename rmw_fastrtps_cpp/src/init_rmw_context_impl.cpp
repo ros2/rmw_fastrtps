@@ -33,8 +33,8 @@
 #include "subscription.hpp"
 
 #include "rmw_fastrtps_shared_cpp/custom_participant_info.hpp"
+#include "rmw_fastrtps_shared_cpp/demangle.hpp"
 #include "rmw_fastrtps_shared_cpp/init_rmw_context_impl.hpp"
-#include "rmw_fastrtps_shared_cpp/namespace_prefix.hpp"
 #include "rmw_fastrtps_shared_cpp/participant.hpp"
 #include "rmw_fastrtps_shared_cpp/publisher.hpp"
 #include "rmw_fastrtps_shared_cpp/subscription.hpp"
@@ -81,7 +81,7 @@ init_context_impl(
       }
       rmw_fastrtps_cpp::BufferEndpointInfo info;
       info.gid = gid;
-      info.topic_name = _strip_ros_prefix_if_exists(dds_topic_name);
+      info.topic_name = _demangle_if_ros_topic(dds_topic_name);
       info.backend_metadata = backends;
 
       RCUTILS_LOG_DEBUG_NAMED(
