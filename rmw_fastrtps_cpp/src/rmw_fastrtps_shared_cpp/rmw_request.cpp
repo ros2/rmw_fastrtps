@@ -133,7 +133,10 @@ __rmw_take_request(
 
         auto raw_type_support = dynamic_cast<rmw_fastrtps_shared_cpp::TypeSupport *>(
           info->response_type_support_.get());
-        eprosima::fastcdr::Cdr deser(*request.buffer_, eprosima::fastcdr::Cdr::DEFAULT_ENDIAN);
+        // Wrap the received payload in a non-growable view so Cdr::jump() cannot resize it.
+        eprosima::fastcdr::FastBuffer read_buffer(
+          request.buffer_->getBuffer(), request.buffer_->getBufferSize());
+        eprosima::fastcdr::Cdr deser(read_buffer, eprosima::fastcdr::Cdr::DEFAULT_ENDIAN);
         if (raw_type_support->deserializeROSmessage(
             deser, ros_request, info->request_type_support_impl_))
         {

@@ -23,6 +23,17 @@ target_link_libraries(test_take_serialized
   test_msgs::test_msgs
 )
 
+ament_add_gtest(test_service_cdr_bounds test_service_cdr_bounds.cpp)
+target_link_libraries(test_service_cdr_bounds
+  fastcdr
+  fastdds
+  osrf_testing_tools_cpp::memory_tools
+  rcutils::rcutils
+  rmw::rmw
+  rmw_fastrtps_cpp
+  test_msgs::test_msgs
+)
+
 ament_add_gtest(test_subscription_content_filter
   test_subscription_content_filter.cpp)
 target_link_libraries(test_subscription_content_filter

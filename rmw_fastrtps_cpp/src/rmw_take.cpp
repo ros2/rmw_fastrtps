@@ -218,8 +218,11 @@ take_buffer_aware(
     }
   }
 
+  // Wrap the received payload in a non-growable view so Cdr::jump() cannot resize it.
+  eprosima::fastcdr::FastBuffer read_buffer(
+    receive_buffer.getBuffer(), receive_buffer.getBufferSize());
   eprosima::fastcdr::Cdr deser(
-    receive_buffer, eprosima::fastcdr::Cdr::DEFAULT_ENDIAN);
+    read_buffer, eprosima::fastcdr::Cdr::DEFAULT_ENDIAN);
   try {
     deser.read_encapsulation();
   } catch (...) {
