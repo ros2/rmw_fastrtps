@@ -15,6 +15,7 @@
 #include <cassert>
 
 #include "fastcdr/Cdr.h"
+#include "fastcdr/FastBuffer.h"
 
 #include "fastdds/rtps/common/WriteParams.hpp"
 #include "fastdds/dds/core/StackAllocatedSequence.hpp"
@@ -79,8 +80,11 @@ __rmw_take_response(
       {
         auto raw_type_support = dynamic_cast<rmw_fastrtps_shared_cpp::TypeSupport *>(
           info->response_type_support_.get());
+        // Wrap the received payload in a non-growable view so Cdr::jump() cannot resize it.
+        eprosima::fastcdr::FastBuffer read_buffer(
+          response.buffer_->getBuffer(), response.buffer_->getBufferSize());
         eprosima::fastcdr::Cdr deser(
-          *response.buffer_,
+          read_buffer,
           eprosima::fastcdr::Cdr::DEFAULT_ENDIAN);
         if (raw_type_support->deserializeROSmessage(
             deser, ros_response, info->response_type_support_impl_))
