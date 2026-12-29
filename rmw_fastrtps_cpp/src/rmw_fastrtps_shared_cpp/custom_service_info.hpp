@@ -234,10 +234,12 @@ public:
   {
     std::unique_lock<std::mutex> lock_mutex(on_new_request_m_);
 
-    auto unread_requests = get_unread_resquests();
+    if (on_new_request_cb_) {
+      auto unread_requests = get_unread_resquests();
 
-    if (0u < unread_requests) {
-      on_new_request_cb_(user_data_, unread_requests);
+      if (0u < unread_requests) {
+        on_new_request_cb_(user_data_, unread_requests);
+      }
     }
   }
 
