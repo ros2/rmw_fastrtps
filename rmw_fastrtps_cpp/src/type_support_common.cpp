@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <string>
 
 #include "rmw/error_handling.h"
@@ -149,6 +150,16 @@ bool TypeSupport::deserializeROSmessage(
   } catch (const std::bad_alloc &) {
     RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
       "'Bad alloc' exception deserializing message of type %s.",
+      get_name().c_str());
+    return false;
+  } catch (const std::exception & e) {
+    RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+      "Standard exception deserializing message of type %s: %s.",
+      get_name().c_str(), e.what());
+    return false;
+  } catch (...) {
+    RMW_SET_ERROR_MSG_WITH_FORMAT_STRING(
+      "Unknown exception deserializing message of type %s.",
       get_name().c_str());
     return false;
   }
