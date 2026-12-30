@@ -17,6 +17,6 @@
 find_package(fastcdr 2 REQUIRED)
 find_package(fastdds 3 REQUIRED)
 
-list(APPEND rmw_fastrtps_cpp_INCLUDE_DIRS ${FAST_INCLUDE_DIR})
+list(APPEND rmw_fastdds_cpp_INCLUDE_DIRS ${FAST_INCLUDE_DIR})
 # specific order: dependents before dependencies
-list(APPEND rmw_fastrtps_cpp_LIBRARIES fastdds fastcdr)
+list(APPEND rmw_fastdds_cpp_LIBRARIES fastdds fastcdr)

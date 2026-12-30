@@ -14,7 +14,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-project(rmw_fastrtps_cpp)
+project(rmw_fastdds_cpp)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
@@ -45,7 +45,7 @@ find_package(rosidl_typesupport_introspection_c REQUIRED)
 find_package(rosidl_typesupport_introspection_cpp REQUIRED)
 find_package(rosidl_buffer_backend_registry REQUIRED)
 
-add_library(rmw_fastrtps_cpp
+add_library(rmw_fastdds_cpp
   src/buffer_backend_loader.cpp
   src/buffer_endpoint_registry.cpp
   src/get_client.cpp
@@ -140,7 +140,7 @@ add_library(rmw_fastrtps_cpp
   src/rmw_fastrtps_shared_cpp/TypeSupport_impl.cpp
   src/rmw_fastrtps_shared_cpp/utils.cpp
 )
-target_link_libraries(rmw_fastrtps_cpp PUBLIC
+target_link_libraries(rmw_fastdds_cpp PUBLIC
   ament_cmake_ros_core::ament_ros_cxx_standard
   fastcdr
   fastdds
@@ -153,7 +153,7 @@ target_link_libraries(rmw_fastrtps_cpp PUBLIC
   rosidl_runtime_c::rosidl_runtime_c
   rosidl_typesupport_fastrtps_cpp::rosidl_typesupport_fastrtps_cpp
 )
-target_link_libraries(rmw_fastrtps_cpp PRIVATE
+target_link_libraries(rmw_fastdds_cpp PRIVATE
   rosidl_buffer_backend_registry::rosidl_buffer_backend_registry
   rosidl_dynamic_typesupport_fastrtps::rosidl_dynamic_typesupport_fastrtps
   rosidl_typesupport_fastrtps_c::rosidl_typesupport_fastrtps_c
@@ -162,14 +162,14 @@ target_link_libraries(rmw_fastrtps_cpp PRIVATE
   tracetools::tracetools
 )
 
-target_include_directories(rmw_fastrtps_cpp PRIVATE
+target_include_directories(rmw_fastdds_cpp PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-target_include_directories(rmw_fastrtps_cpp PUBLIC
+target_include_directories(rmw_fastdds_cpp PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
 
-configure_rmw_library(rmw_fastrtps_cpp)
+configure_rmw_library(rmw_fastdds_cpp)
 
 # Causes the visibility macros to use dllexport rather than dllimport,
 # which is appropriate when building the dll but not consuming it.
@@ -177,7 +177,7 @@ target_compile_definitions(${PROJECT_NAME}
   PRIVATE "RMW_FASTRTPS_CPP_BUILDING_LIBRARY")
 
 # Export a modern CMake target
-ament_export_targets(rmw_fastrtps_cpp HAS_LIBRARY_TARGET)
+ament_export_targets(rmw_fastdds_cpp HAS_LIBRARY_TARGET)
 
 ament_export_dependencies(
   fastcdr
@@ -207,7 +207,7 @@ if(BUILD_TESTING)
 endif()
 
 ament_package(
-  CONFIG_EXTRAS_POST "rmw_fastrtps_cpp-extras.cmake"
+  CONFIG_EXTRAS_POST "rmw_fastdds_cpp-extras.cmake"
 )
 
 install(
@@ -216,7 +216,7 @@ install(
 )
 
 install(
-  TARGETS rmw_fastrtps_cpp EXPORT rmw_fastrtps_cpp
+  TARGETS rmw_fastdds_cpp EXPORT rmw_fastdds_cpp
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin

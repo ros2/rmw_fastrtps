@@ -9,11 +9,11 @@ You can specify Fast DDS as your ROS 2 middleware layer in two different ways:
 
 1. Exporting `RMW_IMPLEMENTATION` environment variable:
     ```bash
-    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    export RMW_IMPLEMENTATION=rmw_fastdds_cpp
     ```
 1. When launching your ROS 2 application:
     ```bash
-    RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 run <your_package> <your application>
+    RMW_IMPLEMENTATION=rmw_fastdds_cpp ros2 run <your_package> <your application>
     ```
 
 ## Advance usage
@@ -51,7 +51,7 @@ This entails that any blocking call occurring during the write operation would b
 It is important to note that this mode typically yields higher throughput rates at lower latencies, since the notification and context switching between threads is not present.
 * `AUTO`: let Fast DDS select the publication mode. This implies using the publication mode set in the XML file or, failing that, the default value set in Fast DDS (which currently is set to `SYNCHRONOUS`).
 
-If `RMW_FASTRTPS_PUBLICATION_MODE` is not set, then `rmw_fastrtps_cpp` behaves as if it were set to `SYNCHRONOUS`.
+If `RMW_FASTRTPS_PUBLICATION_MODE` is not set, then `rmw_fastdds_cpp` behaves as if it were set to `SYNCHRONOUS`.
 
 For the internal `ros_discovery_info` graph subscription, `rmw_fastrtps` requests unique network flow endpoints by default. The `RMW_FASTRTPS_ROS_DISCOVERY_INFO_UNIQUE_NETWORK_FLOWS` environment variable can be used to change the unique network flows request mode. The admissible values are:
 
@@ -250,13 +250,13 @@ The following example configures Fast DDS to publish synchronously, to have a pr
     1. In one terminal
 
         ```bash
-        FASTDDS_DEFAULT_PROFILES_FILE=<path_to_xml_file> RMW_FASTRTPS_USE_QOS_FROM_XML=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 run demo_nodes_cpp talker
+        FASTDDS_DEFAULT_PROFILES_FILE=<path_to_xml_file> RMW_FASTRTPS_USE_QOS_FROM_XML=1 RMW_IMPLEMENTATION=rmw_fastdds_cpp ros2 run demo_nodes_cpp talker
         ```
 
     1. In another terminal
 
         ```bash
-        FASTDDS_DEFAULT_PROFILES_FILE=<path_to_xml_file> RMW_FASTRTPS_USE_QOS_FROM_XML=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp ros2 run demo_nodes_cpp listener
+        FASTDDS_DEFAULT_PROFILES_FILE=<path_to_xml_file> RMW_FASTRTPS_USE_QOS_FROM_XML=1 RMW_IMPLEMENTATION=rmw_fastdds_cpp ros2 run demo_nodes_cpp listener
         ```
 
 ### Change participant discovery options
@@ -272,7 +272,7 @@ ROS 2 provides [Loaned Messages](https://design.ros2.org/articles/zero_copy.html
 Furthermore, `rmw_fastrtps`, through Fast DDS, provides both a [Shared Memory Transport](https://fast-dds.docs.eprosima.com/en/latest/fastdds/transport/shared_memory/shared_memory.html) and [Data Sharing delivery mechanism](https://fast-dds.docs.eprosima.com/en/latest/fastdds/transport/datasharing.html) to speed up the intra-host communication.
 Combining these two features (message loaning and Data Sharing), it is possible to achieve a zero-copy message delivery pipeline, thus bringing significant performance improvements to ROS 2 application.
 
-By default, both `rmw_fastrtps_cpp` use [Shared Memory Transport](https://fast-dds.docs.eprosima.com/en/latest/fastdds/transport/shared_memory/shared_memory.html) for intra-host communication, along with network based transports (UDPv4) for inter-host message delivery.
+By default, `rmw_fastdds_cpp` uses [Shared Memory Transport](https://fast-dds.docs.eprosima.com/en/latest/fastdds/transport/shared_memory/shared_memory.html) for intra-host communication, along with network based transports (UDPv4) for inter-host message delivery.
 
 In order to achieve a Zero Copy message delivery, applications need to both enable Fast DDS Data Sharing mechanism, and use the [Loaned Messages](https://design.ros2.org/articles/zero_copy.html) API:
 
@@ -329,7 +329,7 @@ For more information, please refer to [FASTDDS_BUILTIN_TRANSPORTS](https://fast-
 Quality Declarations for each package in this repository:
 
 * [`rmw_fastrtps_shared_cpp`](rmw_fastrtps_shared_cpp/QUALITY_DECLARATION.md)
-* [`rmw_fastrps_cpp`](rmw_fastrtps_cpp/QUALITY_DECLARATION.md)
+* [`rmw_fastdds_cpp`](rmw_fastrtps_cpp/QUALITY_DECLARATION.md)
 
 Quality Declarations for the external dependencies of these packages can be found in:
 

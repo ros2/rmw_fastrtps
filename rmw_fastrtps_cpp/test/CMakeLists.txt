@@ -1,5 +1,5 @@
-# The rmw_fastrtps_shared_cpp/*.cpp tests below reach into rmw_fastrtps_cpp's
-# private headers directly, the same way rmw_fastrtps_cpp's own sources do.
+# The rmw_fastrtps_shared_cpp/*.cpp tests below reach into rmw_fastdds_cpp's
+# private headers directly, the same way rmw_fastdds_cpp's own sources do.
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
 ament_add_gtest(test_get_native_entities
@@ -8,7 +8,7 @@ target_link_libraries(test_get_native_entities
   osrf_testing_tools_cpp::memory_tools
   rcutils::rcutils
   rmw::rmw
-  rmw_fastrtps_cpp
+  rmw_fastdds_cpp
   test_msgs::test_msgs
 )
 
@@ -19,7 +19,7 @@ target_link_libraries(test_take_serialized
   osrf_testing_tools_cpp::memory_tools
   rcutils::rcutils
   rmw::rmw
-  rmw_fastrtps_cpp
+  rmw_fastdds_cpp
   test_msgs::test_msgs
 )
 
@@ -29,7 +29,7 @@ target_link_libraries(test_subscription_content_filter
   osrf_testing_tools_cpp::memory_tools
   rcutils::rcutils
   rmw::rmw
-  rmw_fastrtps_cpp
+  rmw_fastdds_cpp
   rosidl_runtime_c::rosidl_runtime_c
   test_msgs::test_msgs
 )
@@ -38,7 +38,7 @@ ament_add_gtest(test_logging test_logging.cpp)
 target_link_libraries(test_logging
   fastdds
   rmw::rmw
-  rmw_fastrtps_cpp
+  rmw_fastdds_cpp
 )
 
 find_package(ament_cmake_gmock REQUIRED)
