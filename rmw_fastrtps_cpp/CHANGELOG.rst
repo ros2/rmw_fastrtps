@@ -2,6 +2,12 @@
 Changelog for package rmw_fastrtps_cpp
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+9.6.4 (2026-12-23)
+------------------
+* Reject XCDR2 encapsulations in message deserialization (`#997 <https://github.com/ros2/rmw_fastrtps/issues/997>`_)
+* Create ContentFilteredTopic before destroying DataReader on filter update (`#991 <https://github.com/ros2/rmw_fastrtps/issues/991>`_)
+* Contributors: Trần Hoài Phú
+
 9.6.3 (2026-12-04)
 ------------------
 * Use-count the accelerated buffer topics shared within a participant (`#938 <https://github.com/ros2/rmw_fastrtps//issues/938>`_)
