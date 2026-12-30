@@ -14,4 +14,4 @@
 
 #include "identifier.hpp"
 
-const char * const eprosima_fastrtps_identifier = "rmw_fastrtps_cpp";
+const char * const eprosima_fastrtps_identifier = "rmw_fastdds_cpp";
