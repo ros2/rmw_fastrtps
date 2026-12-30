@@ -4,7 +4,6 @@
   <name>rmw_fastdds_cpp</name>
   <version>9.6.4</version>
   <description>Implement the ROS middleware interface using eProsima Fast DDS static code generation in C++.</description>
-  <replace>rmw_fastrtps_cpp</replace>
 
   <maintainer email="geoff@openrobotics.org">Geoffrey Biggs</maintainer>
   <maintainer email="sloretz@openrobotics.org">Shane Loretz</maintainer>
@@ -66,6 +65,8 @@
   <test_depend>ament_lint_common</test_depend>
   <test_depend>osrf_testing_tools_cpp</test_depend>
   <test_depend>test_msgs</test_depend>
+
+  <replace>rmw_fastrtps_cpp</replace>
 
   <member_of_group>rmw_implementation_packages</member_of_group>
 
