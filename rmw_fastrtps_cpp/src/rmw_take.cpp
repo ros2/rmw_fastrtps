@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <exception>
+#include <new>
+
 #include "rmw/allocators.h"
 #include "rmw/error_handling.h"
 #include "rmw/impl/cpp/macros.hpp"
@@ -20,6 +23,7 @@
 
 #include "fastcdr/Cdr.h"
 #include "fastcdr/FastBuffer.h"
+#include "fastcdr/exceptions/Exception.h"
 
 #include "fastdds/dds/subscriber/SampleInfo.hpp"
 #include "fastdds/dds/core/StackAllocatedSequence.hpp"
@@ -250,9 +254,35 @@ take_buffer_aware(
   }
 
   bool deser_ok = false;
-  deser_ok = callbacks->cdr_deserialize_with_endpoint(
-    deser, ros_message, pub_endpoint_info,
-    backend_context->serialization_context);
+  try {
+    deser_ok = callbacks->cdr_deserialize_with_endpoint(
+      deser, ros_message, pub_endpoint_info,
+      backend_context->serialization_context);
+  } catch (const eprosima::fastcdr::exception::Exception &) {
+    RCUTILS_LOG_ERROR_NAMED(
+      "rmw_fastrtps_cpp",
+      "Fast CDR exception during buffer-aware deserialize for publisher '%s'",
+      writer_hex.c_str());
+    return RMW_RET_OK;
+  } catch (const std::bad_alloc &) {
+    RCUTILS_LOG_ERROR_NAMED(
+      "rmw_fastrtps_cpp",
+      "'Bad alloc' exception during buffer-aware deserialize for publisher '%s'",
+      writer_hex.c_str());
+    return RMW_RET_OK;
+  } catch (const std::exception & e) {
+    RCUTILS_LOG_ERROR_NAMED(
+      "rmw_fastrtps_cpp",
+      "Standard exception during buffer-aware deserialize for publisher '%s': %s",
+      writer_hex.c_str(), e.what());
+    return RMW_RET_OK;
+  } catch (...) {
+    RCUTILS_LOG_ERROR_NAMED(
+      "rmw_fastrtps_cpp",
+      "Unknown exception during buffer-aware deserialize for publisher '%s'",
+      writer_hex.c_str());
+    return RMW_RET_OK;
+  }
 
   if (!deser_ok) {
     RCUTILS_LOG_ERROR_NAMED(
